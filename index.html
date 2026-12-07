@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EcoSphere - WebGL 생태계 시뮬레이터</title>
+</head>
+<body>
+  <h1>EcoSphere: 3D 생태계 시뮬레이터</h1>
+  <p>풀 → 메뚜기 → 개구리 → 뱀 | 마우스 드래그: 카메라 회전, 휠: 확대/축소</p>
+  <canvas id="gl-canvas" width="960" height="550"></canvas>
+  <p id="message">생태계 준비 중...</p>
+
+  <h2>시뮬레이션 조작</h2>
+  <button id="start">시작</button>
+  <button id="pause">일시정지</button>
+  <button id="reset">초기화</button>
+  <button id="camera-reset">카메라 초기화</button>
+  <label>속도
+    <select id="speed">
+      <option value="0.5">0.5배</option>
+      <option value="1" selected>1배</option>
+      <option value="2">2배</option>
+      <option value="4">4배</option>
+    </select>
+  </label>
+  <p>진행 시간: <span id="time">0.0</span>일 / 상태: <span id="status">정지</span></p>
+
+  <h2>영양 단계별 개체 수</h2>
+  <table border="1" cellpadding="8">
+    <tr><th>단계</th><th>생물</th><th>개체 수 조절</th><th>현재 개체 수</th></tr>
+    <tr><td>생산자</td><td>풀</td><td><input id="slider-0" type="range" min="0" max="240" value="160"></td><td id="count-0">160</td></tr>
+    <tr><td>1차 소비자</td><td>메뚜기</td><td><input id="slider-1" type="range" min="0" max="100" value="55"></td><td id="count-1">55</td></tr>
+    <tr><td>2차 소비자</td><td>개구리</td><td><input id="slider-2" type="range" min="0" max="45" value="18"></td><td id="count-2">18</td></tr>
+    <tr><td>3차 소비자</td><td>뱀</td><td><input id="slider-3" type="range" min="0" max="22" value="6"></td><td id="count-3">6</td></tr>
+  </table>
+  <p>
+    <button id="low-producer">실험: 생산자를 30개로 감소</button>
+    <button id="high-predator">실험: 뱀을 15마리로 증가</button>
+  </p>
+
+  <h2>개체 수 변화 그래프</h2>
+  <p>녹색: 생산자 / 황색: 1차 소비자 / 청색: 2차 소비자 / 적색: 3차 소비자</p>
+  <canvas id="chart" width="960" height="250"></canvas>
+  <p>그래프의 세로축은 각 영양 단계의 설정 가능한 최대 개체 수에 대한 비율(%)이다.</p>
+
+  <h2>에너지 전달</h2>
+  <p id="energy">생산자 → 1차 소비자 → 2차 소비자 → 3차 소비자</p>
+  <p>에너지 전달 효율은 단계당 10%를 예시로 사용하며, 개체 수의 10%를 의미하지 않는다.</p>
+  <p>※ 번식·포식·사망을 단순화한 교육용 모델이며 실제 생태계를 예측하지 않는다.</p>
+
+  <script id="vertex-shader" type="x-shader/x-vertex">
+    attribute vec3 aPosition;
+    attribute vec3 aNormal;
+    attribute vec3 aColor;
+    uniform mat4 uMVP;
+    uniform float uPointSize;
+    varying vec3 vColor;
+    varying vec3 vNormal;
+    void main() {
+      gl_Position = uMVP * vec4(aPosition, 1.0);
+      gl_PointSize = uPointSize;
+      vColor = aColor;
+      vNormal = aNormal;
+    }
+  </script>
+  <script id="fragment-shader" type="x-shader/x-fragment">
+    precision mediump float;
+    varying vec3 vColor;
+    varying vec3 vNormal;
+    void main() {
+      vec3 light = normalize(vec3(0.5, 0.9, 0.7));
+      float diffuse = max(dot(normalize(vNormal), light), 0.0);
+      gl_FragColor = vec4(vColor * (0.40 + 0.60 * diffuse), 1.0);
+    }
+  </script>
+
+  <script src="Common/webgl-utils.js"></script>
+  <script src="Common/initShaders.js"></script>
+  <script src="Common/MV.js"></script>
+  <script src="simulation.js"></script>
+  <script src="ecosphere.js"></script>
+</body>
+</html>
